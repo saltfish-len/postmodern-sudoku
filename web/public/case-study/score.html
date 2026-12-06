@@ -15,7 +15,7 @@
     <a class="brand" href="./">Postmodern Sudoku</a>
     <a href="score.html" aria-current="page">The Score</a>
     <a href="field-guide.html">Field Guide</a>
-    <a href="https://postmodern-sudoku.pages.dev/" target="_blank" rel="noopener">Play ↗</a>
+    <a href="../">Play →</a>
   </nav>
 </div>
 
@@ -55,7 +55,7 @@
 <footer class="foot"><a href="./">← Back to the case study</a><a href="field-guide.html">A Field Guide to Hallucinations →</a></footer>
 
 <script type="module">
-import { FUNCTIONS, SHAPES, SYSTEM_PROMPT, REMEMBERED, buildPrompt } from "./spec.js";
+import { FUNCTIONS, SHAPES, SYSTEM_PROMPT, REMEMBERED, buildPrompt } from "../spec.js";
 
 const PLAYED = ["new_game", "parse_command", "step", "help_text"];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

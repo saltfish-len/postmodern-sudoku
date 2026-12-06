@@ -9,6 +9,7 @@ public/                   静态页面
   oracle.js               makeCore()：每个函数都变成一次 request(name, inputs)；另有离线的 drunk / reference 演出者
   spec.js                 乐谱：每个函数的 desc、参数、返回值的 JSON schema（浏览器和服务器共用）
   kernel.js               纯函数内核（sudoku/core.py 的 JS 移植），用于“和算术对答案”
+  case-study/             案例介绍（/case-study/），和游戏同一个部署、同一个域名；The Score 直接读 ../spec.js
 functions/api/fn/[name].js  Pages Function：唯一持有 API key 的地方
 tests/                    node --test：和 Python 内核逐条对照、schema、壳的抗幻觉测试、服务端请求格式与校验
 ```

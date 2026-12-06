@@ -72,6 +72,9 @@ code { font-family: var(--mono); font-size: 0.85em; }
   border-radius: 50%; background: var(--accent); vertical-align: 0.55em;
 }
 .lede { max-width: 40em; margin: 10px 0 0; color: var(--ink-2); font-size: 0.95rem; }
+.about { margin: 8px 0 0; font-size: 0.9rem; }
+.about a, .colophon a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.about a:hover, .colophon a:hover { color: var(--accent); }
 
 .controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; font-size: 0.85rem; }
 .controls label { display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); }

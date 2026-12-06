@@ -15,7 +15,7 @@
     <a class="brand" href="./" aria-current="page">Postmodern Sudoku</a>
     <a href="score.html">The Score</a>
     <a href="field-guide.html">Field Guide</a>
-    <a href="https://postmodern-sudoku.pages.dev/" target="_blank" rel="noopener">Play ↗</a>
+    <a href="../">Play →</a>
   </nav>
 </div>
 
@@ -28,10 +28,10 @@
   <p class="dek">Challenging the assumption that a rule is something a computer calculates.</p>
   <p class="lede">I wrote an ordinary Sudoku as pure functions, then wrote it again with every function name and signature unchanged and every body replaced by a one-line description. A language model is asked to <em>be</em> each function: it gets the description and the arguments, has no tools and cannot run code, and has to work out the return value. A JSON schema fixes the shape of each answer; nothing checks whether it is true. You place a digit, and everything that comes back (the new board, whether the move was legal, which cells clash) is performed by the model, sometimes wrongly.</p>
   
-  <dl class="facts"><div><dt>Role</dt><dd>Concept, design, direction</dd></div><div><dt>Built</dt><dd>December 2026</dd></div><div><dt>Platform</dt><dd>Web &amp; terminal</dd></div><div><dt>Performer</dt><dd>Claude Haiku 5.5, low effort</dd></div></dl>
+  <dl class="facts"><div><dt>Role</dt><dd>Concept, design, direction</dd></div><div><dt>Built</dt><dd>December 2026</dd></div><div><dt>Platform</dt><dd>Web &amp; terminal</dd></div><div><dt>Performer</dt><dd>Claude Haiku 5.5, low effort</dd></div><div><dt>Idea from</dt><dd><a href="https://www.youtube.com/watch?v=z3pV6FHvcgM" target="_blank" rel="noopener">this YouTube video ↗</a></dd></div></dl>
   <p class="meta-line"><b>What I did:</b> The concept, directing the 25 function descriptions, play-testing, the decisions on caching, waiting and conflicts, and holding the API key for a cost-capped deployment</p>
   <p class="meta-line"><b>Tools:</b> Claude Code, Python, plain JavaScript, Cloudflare Pages, D1 and KV</p>
-  <div class="links"><a href="https://postmodern-sudoku.pages.dev/" target="_blank" rel="noopener">Play the piece ↗</a><a href="score.html">Read the score →</a></div>
+  <div class="links"><a href="../">Play the piece →</a><a href="score.html">Read the score →</a></div>
 </header>
 
 <div class="pq"><p>“The core is to use Sudoku to show hallucination in a way that’s fun.”</p><cite>Design note, during the build</cite></div>
@@ -107,7 +107,7 @@
     <li><b>Thinking, live.</b>The summarized reasoning and the half-written JSON answer stream into the right column.</li>
     <li><b>A board being written.</b>When a whole board is coming back, it fills in cell by cell as the answer arrives.</li>
   </ol>
-  <div class="links"><a href="https://postmodern-sudoku.pages.dev/" target="_blank" rel="noopener">Watch it think ↗</a></div>
+  <div class="links"><a href="../">Watch it think →</a></div>
 </section>
 
 <section class="col ai-band">
@@ -168,7 +168,7 @@
 
 <div class="pq"><p>Asked to invent a brand-new puzzle from seed 2026, the performer recited the example puzzle from Wikipedia’s Sudoku article and padded it to forty givens. One of them is wrong, so the puzzle can never be solved.</p><cite>Observed on the wall text</cite></div>
 
-<footer class="foot"><span>Postmodern Sudoku · a case study</span><a href="https://postmodern-sudoku.pages.dev/" target="_blank" rel="noopener">postmodern-sudoku.pages.dev ↗</a></footer>
+<footer class="foot"><span>Postmodern Sudoku · a case study</span><a href="../">postmodern-sudoku.pages.dev</a></footer>
 
 <script src="site.js"></script>
 </body>

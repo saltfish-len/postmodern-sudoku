@@ -1,5 +1,7 @@
 # 后现代艺术数独 · Postmodern Sudoku
 
+想法来源：[这个 YouTube 视频](https://www.youtube.com/watch?v=z3pV6FHvcgM)。
+
 一个数独游戏，写了两遍：
 
 1. **`sudoku/`**：用函数式写法实现的普通数独。数据全部不可变（tuple / NamedTuple），公开函数都是纯函数，随机性只通过显式的 `seed` 参数进来，I/O 只发生在最外层的壳里（functional core, imperative shell）。
