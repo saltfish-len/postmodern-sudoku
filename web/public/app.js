@@ -358,7 +358,9 @@ function logRecord(record, thinking) {
     : record.cached ? "remembered by the gallery" : seconds(record.seconds * 1000);
   const meta = el("span", "meta", where);
   if (record.agrees === true || record.agrees === false) {
-    meta.append(" ", el("span", record.agrees ? "verdict-yes" : "verdict-no", record.agrees ? "✓" : "✗"));
+    const mark = el("span", record.agrees ? "verdict-yes" : "verdict-no", record.agrees ? "✓" : "✗");
+    mark.title = record.faults ? "judged by its rules" : "compared with arithmetic";
+    meta.append(" ", mark);
   }
   row.append(signatureNode(record.name, record.inputs), meta);
   const boards = record.error ? null : boardsNode(record);
@@ -367,7 +369,7 @@ function logRecord(record, thinking) {
     // The exact text stays on the wall, folded: the boards are a reading of it.
     const raw = el("details", "raw");
     raw.append(el("summary", "", "as written"), el("span", "ret", `→ ${JSON.stringify(record.wire)}`));
-    if (record.agrees === false) raw.append(el("span", "ref", `arithmetic says ${JSON.stringify(refWire(record))}`));
+    if (record.agrees === false && !record.faults) raw.append(el("span", "ref", `arithmetic says ${JSON.stringify(refWire(record))}`));
     row.append(raw);
   } else {
     row.append(el("span", "ret", record.error ? `‹${record.error}›` : `→ ${short(record.wire, 160)}`));
@@ -446,7 +448,7 @@ function miniBoard(board, opts = {}) {
       if (opts.wrong?.has(k)) {
         cell.classList.add("wrong");
         const ref = opts.wrong.get(k);
-        cell.append(el("i", "ref-digit", ref === 0 ? "·" : isDigit(ref) ? String(ref) : "?"));
+        if (ref !== undefined) cell.append(el("i", "ref-digit", ref === 0 ? "·" : isDigit(ref) ? String(ref) : "?"));
       }
       grid.append(cell);
     }
@@ -492,22 +494,44 @@ function boardsNode(record) {
     return wrap;
   }
   const after = out.state;
-  const ref = record.agrees === false ? stateOut(name, refWire(record)) : null;
+  // Judged calls were graded by their rules (judge.js), the rest against arithmetic.
+  const judged = Array.isArray(record.faults);
+  const ref = record.agrees === false && !judged ? stateOut(name, refWire(record)) : null;
   const refState = isState(ref?.state) ? ref.state : null;
 
   const changed = new Set(before ? cellsWhere(before.board, after.board).map(([r, c]) => key(r, c)) : []);
   const wrong = new Map();
   if (refState) for (const [r, c] of cellsWhere(after.board, refState.board)) wrong.set(key(r, c), at(refState.board, r, c));
+  // A rule broken by the puzzle shows on the board; one broken by the hidden
+  // solution gets the solution drawn beside it.
+  const faultCells = (board) => {
+    const m = new Map();
+    for (const f of judged ? record.faults : []) {
+      if (f.board !== board) continue;
+      for (const [r, c] of f.cells ?? []) if (!m.has(key(r, c))) m.set(key(r, c), undefined);
+      for (const [r, c, v] of f.right ?? []) m.set(key(r, c), v);
+    }
+    return m;
+  };
+  if (judged) for (const [k, v] of [...faultCells("board"), ...faultCells("puzzle")]) wrong.set(k, v);
+  const solutionWrong = faultCells("solution");
 
   if (before) strip.append(el("span", "arrow", "→"));
   strip.append(figure(name === "new_game" ? "as returned (the puzzle)" : "as returned", after.board, {
     puzzle: before?.puzzle ?? after.puzzle, changed, wrong, target: target && { r: target.r, c: target.c },
   }));
+  if (judged && solutionWrong.size && Array.isArray(after.solution)) {
+    strip.append(figure("its hidden solution", after.solution, { wrong: solutionWrong }));
+  }
 
   // What it said, and, where they part, what arithmetic would have said.
   const notes = el("div", "says");
   if (typeof out.message === "string") notes.append(el("p", "msg", `“${out.message}”`));
-  if (record.agrees === false) {
+  if (judged) {
+    for (const f of record.faults) notes.append(el("p", "differs", f.text));
+    if (!record.faults.length) notes.append(el("p", "key", "keeps every rule its description states"));
+    notes.append(el("p", "key", "judged by the rules, not against arithmetic’s own dice"));
+  } else if (record.agrees === false) {
     if (!refState) {
       notes.append(el("p", "differs", `arithmetic says ${short(record.reference, 120)}`));
     } else {
@@ -545,7 +569,7 @@ function updateCatalogue() {
   els.catalogue.textContent =
     `${t.length} function calls · the performer was consulted ${consulted.length} times, ` +
     `${total.toFixed(1)}s of deliberation` +
-    (audited.length ? ` · agreement with arithmetic: ${agreed}/${audited.length}` : "");
+    (audited.length ? ` · agreement with arithmetic (or, for invented puzzles, with the rules): ${agreed}/${audited.length}` : "");
 }
 
 // The clocks: every live call's own timer, the stage's, and the phone ticker.

@@ -164,6 +164,22 @@ test("shared memo: the second identical new_game never reaches Claude", async ()
   assert.equal(seen.length, 1);
 });
 
+test("an opening that breaks its own rules is played but not remembered", async () => {
+  const g = k.new_game(1, "easy");
+  const puzzle = g.puzzle.map((row) => [...row]);
+  const [r, c] = k.empty_cells(puzzle)[0];
+  puzzle[r][c] = g.solution[r][c] === 9 ? 1 : g.solution[r][c] + 1; // a given its own solution denies
+  const broken = { ...g, puzzle, board: puzzle };
+  const seen = fakeAnthropic(broken);
+  const STORE = kv();
+  const env = { ...ENV, STORE };
+  const first = await call("new_game", { seed: 1, difficulty: "easy" }, env);
+  assert.deepEqual(first.body, { result: broken, cached: false });
+  assert.equal((await call("new_game", { seed: 1, difficulty: "easy" }, env)).body.cached, false);
+  assert.equal(seen.length, 2);
+  assert.equal(STORE.data.size, 0);
+});
+
 test("every other function is asked afresh, so a hallucination can be retried", async () => {
   const seen = fakeAnthropic("r5c3");
   const STORE = kv();

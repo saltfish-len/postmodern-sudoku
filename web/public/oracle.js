@@ -7,6 +7,7 @@
 
 import { FUNCTIONS, RECYCLED, SHAPES, fits } from "./spec.js";
 import * as kernel from "./kernel.js";
+import { JUDGES, judge } from "./judge.js";
 
 export class OracleError extends Error {}
 
@@ -176,7 +177,12 @@ export function makeCore(config) {
       cached: cached ? "memo" : cachedBy,
       agrees: null, reference: undefined,
     };
-    if (config.audit) {
+    if (config.audit && JUDGES[name]) {
+      // A function told to roll its own dice is graded by its rules, not against
+      // arithmetic's dice (see judge.js).
+      record.faults = judge(name, inputs, wire);
+      record.agrees = record.faults.length === 0;
+    } else if (config.audit) {
       try {
         record.reference = kernel[name](...asArgs(name, inputs));
         record.agrees = canonical(shape.encode(record.reference)) === canonical(wire);

@@ -105,7 +105,7 @@
       <ul class="legend wall-key" aria-label="How the small boards read">
         <li><span class="mini-swatch target">5</span> the cell the move named</li>
         <li><span class="mini-swatch changed">5</span> changed by the call</li>
-        <li><span class="mini-swatch wrong">5<i>3</i></span> not what arithmetic writes (its digit in the corner)</li>
+        <li><span class="mini-swatch wrong">5<i>3</i></span> wrong: not what arithmetic writes, or against the rules (the right digit in the corner)</li>
       </ul>
       <ol id="log" class="log" reversed></ol>
     </section>
@@ -116,7 +116,7 @@
   <footer class="colophon">
     <p>Each move is two function calls: <code>parse_command</code> reads what you typed, <code>step</code> decides what happens.
       Answers are constrained in shape by a JSON schema and in nothing else; nothing corrects them.
-      Only the opening of each seed is remembered, so every visitor starts from the same board.
+      Only the opening of each seed is remembered, and only if it keeps its own rules (a solvable puzzle, givens that agree with its solution), so every visitor starts from the same playable board.
       Everything after it is asked afresh: a pure function may roll dice inside, and asking again may give another answer.</p>
   </footer>
 </body>

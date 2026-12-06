@@ -26,6 +26,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { FUNCTIONS, INPUT_SCHEMAS, RECYCLED, REMEMBERED, SHAPES, SYSTEM_PROMPT, buildPrompt, fits, wrapSchema } from "../../../public/spec.js";
+import { JUDGES, judge } from "../../../public/judge.js";
 import * as kernel from "../../../public/kernel.js";
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -181,7 +182,10 @@ export async function onRequestPost({ request, env, params, waitUntil }) {
     return json(503, { error: "the gallery has no daily cap configured, so the oracle is closed" });
   }
 
+  // An opening that breaks its own rules (no solution, givens that clash) is still
+  // played, but not remembered: every later visitor would inherit it.
   const remember = (result) => {
+    if (JUDGES[name] && judge(name, canonicalInputs, result).length) return;
     if (store) waitUntil(store.put(memoKey, JSON.stringify({ result }), { expirationTtl: MEMO_TTL_SECONDS }));
   };
 
