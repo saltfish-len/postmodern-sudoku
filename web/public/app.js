@@ -11,8 +11,9 @@
 // a board that is still being written is drawn from whatever exists of it so far.
 //
 // The board answers with the performer's own verdict, read from its message:
-// green when it accepts a digit, red (with the row, column or box it names) when
-// it says the digit conflicts. Arithmetic's opinion stays on the wall text.
+// green when it accepts a digit, red when it says the digit conflicts, on the
+// cells and the row, column or box it names, even when it names the wrong ones.
+// Arithmetic's opinion stays on the wall text.
 
 import { makeCore, claudeOracle, drunkOracle, referenceOracle } from "./oracle.js";
 import { parsePartial } from "./partial.js";
@@ -42,8 +43,9 @@ const live = new Map(); // pending -> { el, started, thinking, text, fallback, d
 
 function emptyMarks() {
   // unasked: cells the last step changed although nobody asked it to.
-  // ok / bad / unit / shake: the brief flash of the performer's verdict.
-  return { unasked: new Set(), ok: new Set(), bad: new Set(), unit: new Set(), shake: new Set(), flashUntil: 0 };
+  // bad / unit: a conflict the performer reported, kept until the next step.
+  // ok / refused: a brief flash of acceptance or refusal.
+  return { unasked: new Set(), bad: new Set(), unit: new Set(), ok: new Set(), refused: new Set(), flashUntil: 0 };
 }
 
 // ---- small helpers ----------------------------------------------------------------
@@ -153,10 +155,10 @@ function drawGrid() {
     cell.classList.toggle("odd", v !== 0 && v !== undefined && v !== null && !(Number.isInteger(v) && v >= 1 && v <= 9));
     cell.classList.toggle("drafted", drafted);
     cell.classList.toggle("selected", Boolean(selected && selected[0] === r && selected[1] === c));
+    cell.classList.toggle("conflict", !writing && marks.bad.has(k));
+    cell.classList.toggle("conflict-unit", !writing && marks.unit.has(k) && !marks.bad.has(k));
     cell.classList.toggle("flash-ok", flashing && marks.ok.has(k));
-    cell.classList.toggle("flash-bad", flashing && marks.bad.has(k));
-    cell.classList.toggle("flash-unit", flashing && marks.unit.has(k) && !marks.bad.has(k));
-    cell.classList.toggle("shake", flashing && marks.shake.has(k));
+    cell.classList.toggle("flash-refused", flashing && marks.refused.has(k));
     cell.classList.toggle("unasked", !writing && marks.unasked.has(k));
     const a = asked.get(k);
     pencil.textContent = a === undefined ? "" : a === 0 ? "×" : String(a);
@@ -164,6 +166,7 @@ function drawGrid() {
 
     const notes = [];
     if (a !== undefined) notes.push(`you asked for ${a === 0 ? "erase" : a}`);
+    if (marks.bad.has(k)) notes.push("the performer sees a conflict");
     if (marks.unasked.has(k)) notes.push("changed without being asked");
     cell.title = notes.join("; ");
     cell.setAttribute("aria-label", `row ${r + 1} column ${c + 1}, ${label}${notes.length ? ", " + notes.join(", ") : ""}`);
@@ -184,13 +187,13 @@ function drawGrid() {
   els.command.disabled = off;
 }
 
-// What the last step did, in the performer's own words.
+// What the last step did: the verdict in the performer's own words, the place on
+// the board it returned.
 const CELL = /r(\d+)c(\d+)/;
 const toCell = (m) => [Number(m[1]) - 1, Number(m[2]) - 1];
 const allCells = () => cells.map((cell) => key(cell.dataset.r, cell.dataset.c));
+const sameBox = (r1, c1, r2, c2) => Math.floor(r1 / 3) === Math.floor(r2 / 3) && Math.floor(c1 / 3) === Math.floor(c2 / 3);
 
-// The cells of the named unit around (r, c). Pure geometry, for highlighting only:
-// whether the named cell really is in that unit is the performer's claim, not ours.
 function unitCells(unit, r, c) {
   const out = [];
   for (let i = 0; i < 9; i++) {
@@ -211,18 +214,31 @@ function markStep(before, next, target, message) {
   }
 
   const text = typeof message === "string" ? message : "";
+  // The cell a placement is about, as the performer names it (the one you chose if it names none).
+  const named = text.match(/ at r(\d+)c(\d+)/);
+  const placed = named ? toCell(named) : target && target.v !== 0 ? [target.r, target.c] : null;
   let verdict = null;
   let m;
-  if ((m = text.match(/^Placed .* at r(\d+)c(\d+) \((.*)\)\.?$/))) {
-    const [r, c] = toCell(m);
+  if (/^Placed\b/.test(text) && /conflict/i.test(text)) {
     verdict = "bad";
-    marks.bad.add(key(r, c));
-    for (const named of m[3].matchAll(/r(\d+)c(\d+)(?: in its (row|column|box))?/g)) {
-      const [pr, pc] = toCell(named);
-      marks.bad.add(key(pr, pc));
-      if (named[3]) unitCells(named[3], r, c).forEach((k) => marks.unit.add(k));
+    if (placed) {
+      const [r, c] = placed;
+      marks.bad.add(key(r, c));
+      // Each cell it says this clashes with, and the unit it says they share
+      // ("in its row"), or else whichever unit the two cells do share.
+      const clause = text.slice(named ? named.index + named[0].length : 0);
+      for (const m of clause.matchAll(/r(\d+)c(\d+)(?: in its (row|column|box))?/g)) {
+        const [i, j] = toCell(m);
+        if (i < 0 || i > 8 || j < 0 || j > 8) continue;
+        marks.bad.add(key(i, j));
+        const units = m[3] ? [m[3]] : [i === r && "row", j === c && "column", sameBox(i, j, r, c) && "box"].filter(Boolean);
+        units.forEach((unit) => unitCells(unit, r, c).forEach((k) => marks.unit.add(k)));
+      }
     }
-  } else if ((m = text.match(/^Placed .* at r(\d+)c(\d+)\.$/)) || (m = text.match(/^Hint: r(\d+)c(\d+) =/))) {
+  } else if (/^Placed\b/.test(text)) {
+    verdict = "ok";
+    if (placed) marks.ok.add(key(...placed));
+  } else if ((m = text.match(/^Hint: r(\d+)c(\d+) =/))) {
     verdict = "ok";
     marks.ok.add(key(...toCell(m)));
   } else if (/^Solved|^No mistakes/.test(text)) {
@@ -230,17 +246,17 @@ function markStep(before, next, target, message) {
     allCells().forEach((k) => marks.ok.add(k));
   } else if ((m = text.match(/^\d+ wrong: (.*)$/)) || (m = text.match(/^(r\d+c\d+) is wrong/))) {
     verdict = "bad";
-    for (const named of m[1].matchAll(new RegExp(CELL, "g"))) marks.bad.add(key(...toCell(named)));
-  } else if ((m = text.match(/^r(\d+)c(\d+) is a given/))) {
+    for (const cell of m[1].matchAll(new RegExp(CELL, "g"))) marks.bad.add(key(...toCell(cell)));
+  } else if (/is a given/.test(text)) {
     verdict = "refused";
-    marks.shake.add(key(...toCell(m)));
+    if (target) marks.refused.add(key(target.r, target.c));
   }
 
-  // Restart the flash even if the same cell flashed last time.
-  for (const cell of cells) cell.classList.remove("flash-ok", "flash-bad", "flash-unit", "shake");
+  // Restart the animations even if the same cells lit up last time.
+  for (const cell of cells) cell.classList.remove("conflict", "conflict-unit", "flash-ok", "flash-refused");
   void els.grid.offsetWidth;
-  marks.flashUntil = performance.now() + 2200;
-  setTimeout(drawGrid, 2300);
+  marks.flashUntil = performance.now() + 1800;
+  setTimeout(drawGrid, 1900);
   return verdict;
 }
 
