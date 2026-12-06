@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Score · Postmodern Sudoku</title>
+<meta name="description" content="All 25 functions of Postmodern Sudoku as the language model reads them.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f4f0e8'/%3E%3Cpath d='M5.5 0v16M10.5 0v16M0 5.5h16M0 10.5h16' stroke='%23141414'/%3E%3Ccircle cx='13' cy='13' r='2.2' fill='%23c8361d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<div class="topbar">
+  <nav aria-label="Case study pages">
+    <a class="brand" href="./">Postmodern Sudoku</a>
+    <a href="score.html" aria-current="page">The Score</a>
+    <a href="field-guide.html">Field Guide</a>
+    <a href="https://postmodern-sudoku.pages.dev/" target="_blank" rel="noopener">Play ↗</a>
+  </nav>
+</div>
+
+<header class="col page-head">
+  <div class="sec-head"><div class="sec-num">Subpage</div></div>
+  <h1>The Score</h1>
+  <p class="dek">Twenty-five functions, each reduced to the sentence that describes it.</p>
+  <p class="lede">In music a score isn’t the sound; it’s the instructions a performer reads. This is the game’s score. Each call sends the model three things: the function’s description, its arguments as JSON, and the shape the answer must take.</p>
+</header>
+
+<section class="col" style="margin-top:72px">
+  <h4>How every call is phrased</h4>
+  <p>The system prompt, sent with every call:</p>
+  <div class="sysprompt" id="sys"></div>
+  <p style="margin-top:22px">Then one user message, built the same way for every function. This is the real prompt for checking whether a 4 can go in row 1, column 3:</p>
+  <div class="wire" id="wire"></div>
+  <p class="assume" style="margin-left:0">No tools are offered, so the model cannot run code. The answer comes back wrapped as <code>{"result": …}</code> and must match the schema; nothing checks whether it is true.</p>
+</section>
+
+<section class="col" style="margin-top:72px">
+  <h4>Index</h4>
+  <ul class="toc-fn" id="toc"></ul>
+</section>
+
+<section class="col tier" id="played">
+  <div class="sec-head"><div class="sec-num">I</div><h2>Performed during play</h2></div>
+  <p>The web shell only ever calls these four (the terminal shell also calls <code>render</code> after every move). Every move is <code>parse_command</code> then <code>step</code>.</p>
+  <div id="list-played"></div>
+</section>
+
+<section class="col tier" id="silent">
+  <div class="sec-head"><div class="sec-num">II</div><h2>Written, never called</h2></div>
+  <p>In the computed version, <code>step</code> calls <code>is_valid_move</code>, which calls <code>peers</code>, and so on, thousands of times per game. In the performed version <code>step</code> is a single sentence, so these functions are never reached by the game: whatever they did now happens, or doesn’t, inside the model’s reading of “advance a sudoku game by one command”. They still exist, with the same signatures as their computed originals, and the tests check that each one’s answer shape round-trips to the same value as the computed version.</p>
+  <div id="list-silent"></div>
+</section>
+
+<footer class="foot"><a href="./">← Back to the case study</a><a href="field-guide.html">A Field Guide to Hallucinations →</a></footer>
+
+<script type="module">
+import { FUNCTIONS, SHAPES, SYSTEM_PROMPT, REMEMBERED, buildPrompt } from "./spec.js";
+
+const PLAYED = ["new_game", "parse_command", "step", "help_text"];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+document.getElementById("sys").textContent = SYSTEM_PROMPT;
+const board = [[5,3,0,6,7,0,0,0,0],[6,7,0,1,9,5,0,0,0],[1,9,8,0,3,0,0,6,0],[8,5,0,0,6,1,0,0,3],[4,2,0,8,0,3,0,0,1],[7,0,3,0,2,0,0,0,6],[0,6,0,0,3,0,2,8,0],[2,0,0,4,1,9,0,0,5],[0,0,0,0,8,0,0,7,9]];
+const prompt = buildPrompt("is_valid_move", { board, r: 0, c: 2, v: 4 });
+document.getElementById("wire").innerHTML = esc(prompt).replace(/^(desc:)|(; inputs:)|(; returns:)/g, (m) => `<span class="k">${m}</span>`);
+
+function render(name) {
+  const f = FUNCTIONS[name];
+  const params = f.params.map(([p, shape]) => `${p}: ${shape}`).join(", ");
+  const chips = [];
+  if (PLAYED.includes(name)) chips.push('<span class="chip hot">called by the shell</span>');
+  if (REMEMBERED.has(name)) chips.push('<span class="chip mem">remembered per seed and difficulty, if it keeps the rules</span>');
+  chips.push(`<span class="chip">returns ${esc(SHAPES[f.returns].hint)}</span>`);
+  return `<article class="fn" id="fn-${name}">
+    <div class="fn-sig"><b>${name}</b>(${esc(params)}) <span class="ret">→ ${f.returns}</span></div>
+    <p class="fn-desc">${esc(f.desc)}</p>
+    <div class="fn-meta">${chips.join("")}</div>
+    <details class="schema"><summary>schema of the answer</summary><pre>${esc(JSON.stringify(SHAPES[f.returns].schema, null, 2))}</pre></details>
+  </article>`;
+}
+const names = Object.keys(FUNCTIONS);
+document.getElementById("list-played").innerHTML = PLAYED.map(render).join("");
+document.getElementById("list-silent").innerHTML = names.filter((n) => !PLAYED.includes(n)).map(render).join("");
+document.getElementById("toc").innerHTML = names.map((n) => `<li><a href="#fn-${n}">${n}</a></li>`).join("");
+</script>
+<script src="site.js"></script>
+</body>
+</html>

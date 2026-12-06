@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Postmodern Sudoku · Case Study</title>
+<meta name="description" content="Case study: a Sudoku in which every function body was replaced by its description, and a language model performs each one.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f4f0e8'/%3E%3Cpath d='M5.5 0v16M10.5 0v16M0 5.5h16M0 10.5h16' stroke='%23141414'/%3E%3Ccircle cx='13' cy='13' r='2.2' fill='%23c8361d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<div class="topbar">
+  <nav aria-label="Case study pages">
+    <a class="brand" href="./" aria-current="page">Postmodern Sudoku</a>
+    <a href="score.html">The Score</a>
+    <a href="field-guide.html">Field Guide</a>
+    <a href="https://postmodern-sudoku.pages.dev/" target="_blank" rel="noopener">Play ↗</a>
+  </nav>
+</div>
+
+<figure class="hero wide zoomable">
+  <img src="img/hero.jpg" width="2000" height="1250" alt="The game mid-move: a Sudoku board on the left; on the right, the step function's summarized thinking streams in while the next move waits its turn.">
+</figure>
+
+<header class="col">
+  <h1>Postmodern Sudoku: A Sudoku in Which Every Function Is a Prompt</h1>
+  <p class="dek">Challenging the assumption that a rule is something a computer calculates.</p>
+  <p class="lede">I wrote an ordinary Sudoku as pure functions, then wrote it again with every function name and signature unchanged and every body replaced by a one-line description. A language model is asked to <em>be</em> each function: it gets the description and the arguments, has no tools and cannot run code, and has to work out the return value. A JSON schema fixes the shape of each answer; nothing checks whether it is true. You place a digit, and everything that comes back (the new board, whether the move was legal, which cells clash) is performed by the model, sometimes wrongly.</p>
+  
+  <dl class="facts"><div><dt>Role</dt><dd>Concept, design, direction</dd></div><div><dt>Built</dt><dd>December 2026</dd></div><div><dt>Platform</dt><dd>Web &amp; terminal</dd></div><div><dt>Performer</dt><dd>Claude Haiku 5.5, low effort</dd></div></dl>
+  <p class="meta-line"><b>What I did:</b> The concept, directing the 25 function descriptions, play-testing, the decisions on caching, waiting and conflicts, and holding the API key for a cost-capped deployment</p>
+  <p class="meta-line"><b>Tools:</b> Claude Code, Python, plain JavaScript, Cloudflare Pages, D1 and KV</p>
+  <div class="links"><a href="https://postmodern-sudoku.pages.dev/" target="_blank" rel="noopener">Play the piece ↗</a><a href="score.html">Read the score →</a></div>
+</header>
+
+<div class="pq"><p>“The core is to use Sudoku to show hallucination in a way that’s fun.”</p><cite>Design note, during the build</cite></div>
+
+<section>
+  <div class="col">
+    <div class="hmw-label">How might we</div>
+    <p class="hmw">How might we make a language model’s confident mistakes <em>visible at a glance</em>, to people who have never read a line of its output?</p>
+    <div class="sec-head"><div class="sec-num">01</div><h2>The Experience</h2></div>
+  </div>
+  <div class="wide">
+    <figure class="zoomable">
+      <img src="img/conflict.jpg" width="2000" height="1250" alt="Two 1s placed side by side in the top row. The performer says the second conflicts with the first; the row lights faintly and both 1s light strongly.">
+      <figcaption>The board answers with the performer’s own verdict. Here it reports a clash in row 1: the row lights faintly, the two 1s strongly.</figcaption>
+    </figure>
+    <div class="exp-thumbs">
+      <figure class="zoomable"><img src="img/wall-crop.jpg" width="1240" height="775" alt="The wall text: a step call drawn as the board it was given and the board it returned. Claude’s message puts the full stop before the bracket, arithmetic’s after it, so the call is marked with a cross." loading="lazy"><figcaption>Wall text: each call drawn as the board it got and the board it returned. This ✗ is one misplaced full stop</figcaption></figure>
+      <figure class="zoomable"><img src="img/thinking-crop.jpg" width="1490" height="931" alt="The performer column: the last verdict, the next move waiting its turn, and step’s summarized thinking streaming in." loading="lazy"><figcaption>While it decides, Claude’s summarized thinking streams in and your next move waits its turn</figcaption></figure>
+      <figure class="zoomable"><img src="img/mobile-crop.jpg" width="780" height="488" alt="The game on a phone: the top rows of the board, with a reported conflict in row 1." loading="lazy"><figcaption>The same game on a phone</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="col">
+  <div class="sec-head"><div class="sec-num">02</div><h2>Design Process</h2></div>
+
+  <h3>One program, written twice</h3>
+  <p>The plain version keeps all data immutable and every function pure; input and output happen only in a thin outer loop, the shell. The second version keeps every name and signature and swaps each body for a sentence:</p>
+  <div class="pair">
+    <figure><small>sudoku/core.py · computed</small><pre><span class="kw">def</span> is_valid_move(board, r, c, v):
+    <span class="kw">return</span> v <span class="kw">in</span> DIGITS <span class="kw">and</span> all(
+        board[i][j] != v
+        <span class="kw">for</span> i, j <span class="kw">in</span> peers(r, c))</pre></figure>
+    <figure class="llm"><small>llm_sudoku/core.py · performed</small><pre><span class="kw">def</span> is_valid_move(board, r, c, v):
+    <span class="kw">return</span> llm.request(
+        <span class="str">"return true iff v is a digit from 1 to 9 and no other cell in the same row, column or 3x3 box as (r, c) already holds v; …"</span>,
+        inputs=…, returns=llm.BOOL)</pre></figure>
+  </div>
+  <p>A useful side effect: in the computed version, one move runs <code>step</code>, which calls <code>is_valid_move</code>, which calls <code>peers</code>, and so on down. In the performed version <code>step</code> is one sentence, and all of that disappears into whatever the model does when it reads it. On the web, a move costs two calls: <code>parse_command</code>, then <code>step</code>.</p>
+
+  <h4>By the numbers</h4>
+  <div class="stat-row">
+    <div class="stat"><b>25</b><span>functions, each a sentence</span></div>
+    <div class="stat"><b>2</b><span>calls per move on the web: parse, then step</span></div>
+    <div class="stat"><b>2–5 s</b><span>per move call on Haiku; a new board takes about 14 s</span></div>
+    <div class="stat"><b>8 / 10</b><span>calls agreed with the computed answer in one recorded session</span></div>
+  </div>
+
+  <h4>What play-testing showed</h4>
+  <div class="finding"><div class="finding-n">Slow is invisible.</div><div><p>The first deployment used a larger model. A new board took more than a minute and still hadn’t arrived; the only answer that came back was the fixed help text. There was nothing to watch.</p><div class="src">→ Switched the performer to Haiku at low effort: faster turns, and mistakes started showing up right away.</div></div></div>
+  <div class="finding"><div class="finding-n">Memory froze a mistake.</div><div><p>Every answer was cached so the game would behave like real pure functions. When the performer wrongly refused a move (“r1c2 is a given and cannot be changed”), the cache handed the same refusal to everyone who reached that board, and the game stalled on that move.</p><div class="src">→ On the web, only the opening board is remembered now, and only if it keeps its own rules. Everything else is asked fresh, so trying again can give a different answer.</div></div></div>
+  <div class="finding"><div class="finding-n">Waiting is the medium.</div><div><p>Each call takes seconds. With a locked page, those seconds felt like a broken game.</p><div class="src">→ The model’s summarized thinking and its half-written answer stream in; moves queue up so play never stops.</div></div></div>
+  <div class="finding"><div class="finding-n">The board shows the model’s verdict.</div><div><p>Checking every answer against arithmetic was less interesting than letting the model’s claims play out on the board.</p><div class="src">→ The board lights green or red based on what the model <em>says</em>, even when it names the wrong cells. Arithmetic’s opinion stays on the wall text.</div></div></div>
+
+  <h4>Insight</h4>
+  <p class="insight">The type of every answer is guaranteed. <em>The value is not.</em></p>
+
+  <div class="breakout">
+    <h4>Theory of change</h4>
+    <div class="flow"><div class="fstep"><small>If</small>every function body is only its description,</div><div class="farrow"></div><div class="fstep"><small>Then</small>each answer keeps its shape but loses its guarantee,</div><div class="farrow"></div><div class="fstep"><small>So that</small>mistakes land on a grid anyone can check in a second,</div><div class="farrow"></div><div class="fstep goal"><small>Leading to</small>a felt sense of what it means for a model to perform a rule rather than compute it.</div></div>
+    <p class="assume">Assumes: mistakes come often enough to be seen, but rarely enough that the game stays playable.</p>
+  </div>
+</section>
+
+<div class="pq"><p>“Shouldn’t our expectations include the same command giving different results when it runs more than once?”</p><cite>Turning point in play-testing</cite></div>
+
+<section class="col" style="margin-top:0">
+  <h3 style="margin-top:0">Designing for the wait</h3>
+  <p>A performed function is slow, and the delay can’t be engineered away. So I asked for the wait itself to become part of the show. Claude Code proposed the mechanics below; I kept them, and cut a rendering panel after playing with it:</p>
+  <ol class="steps">
+    <li><b>Pencil marks.</b>The digit you asked for appears small and ochre in its cell until the performer answers.</li>
+    <li><b>Moves queue instead of locking.</b>Keep placing digits; each move waits its turn because it needs the state the last one returned.</li>
+    <li><b>Thinking, live.</b>The summarized reasoning and the half-written JSON answer stream into the right column.</li>
+    <li><b>A board being written.</b>When a whole board is coming back, it fills in cell by cell as the answer arrives.</li>
+  </ol>
+  <div class="links"><a href="https://postmodern-sudoku.pages.dev/" target="_blank" rel="noopener">Watch it think ↗</a></div>
+</section>
+
+<section class="col ai-band">
+  <div class="sec-head"><div class="sec-num">03</div><h2>How I Worked with AI</h2></div>
+  <p>AI is in this project twice. Claude Haiku is the performer inside the piece. Claude Code was my collaborator in building it: it wrote most of the code and proposed options, and I made the calls on what the piece should feel like by playing it.</p>
+
+  <h4>At a glance</h4>
+  <p class="assume" style="margin:0 0 10px">Dots show how much of each part Claude Code did.</p>
+  <div class="meter">
+    <div class="m-row"><span class="m-name">Concept</span><span class="m-dots" role="img" aria-label="Claude Code share: 1 of 5"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="m-note">Mine</span></div>
+    <div class="m-row"><span class="m-name">Function descriptions</span><span class="m-dots" role="img" aria-label="Claude Code share: 3 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="m-note">Drafted together, tested against the code</span></div>
+    <div class="m-row"><span class="m-name">Code &amp; tests</span><span class="m-dots" role="img" aria-label="Claude Code share: 5 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="m-note">Written by Claude Code, directed and reviewed by me</span></div>
+    <div class="m-row"><span class="m-name">Interaction decisions</span><span class="m-dots" role="img" aria-label="Claude Code share: 1 of 5"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="m-note">Made by me while play-testing</span></div>
+    <div class="m-row"><span class="m-name">Deployment</span><span class="m-dots" role="img" aria-label="Claude Code share: 4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="m-note">Done by Claude Code; I held the API key</span></div>
+  </div>
+
+  <h4>Before &amp; after</h4>
+  <div class="ba2"><div class="ba-topic">What gets remembered</div>
+    <div class="ba-pair">
+      <div class="card draft"><small>First design</small>Cache every answer by function and arguments, so the same question always gets the same answer, like a real pure function.</div>
+      <div class="ba-arrow" aria-hidden="true">→</div>
+      <div class="card mine"><small>What I chose</small>Remember only each seed’s opening board. Ask everything else fresh.</div>
+    </div>
+    <p class="ba-why">Claude Code offered two fixes: keep the cache and add a retry button, or cache only the opening. I chose the second, because a pure function may roll dice inside it. (A retry link, “ask again”, was added later anyway.)</p>
+  </div>
+  <div class="ba2"><div class="ba-topic">Showing a conflict</div>
+    <div class="ba-pair">
+      <div class="card draft"><small>First version</small>A red flash on the cells the performer names and a lighter one on their row, column or box, fading after about two seconds.</div>
+      <div class="ba-arrow" aria-hidden="true">→</div>
+      <div class="card mine"><small>Mine</small>The row, column or box it names lights faintly; the clashing digits light strongly, and stay lit until the next move.</div>
+    </div>
+    <p class="ba-why">The flash was gone before you could read it. A highlight that stays shows <em>what</em> the performer is accusing.</p>
+  </div>
+
+  <h4>From the conversation</h4>
+  <div class="chat">
+    <div class="msg me"><span class="who-s">Me</span><div class="bubble">It doesn’t feel like much of a show? And I haven’t run into any hallucinations?</div></div>
+    <div class="msg ai"><span class="who-s">Claude Code</span><div class="bubble">You’re right, there’s no show yet. <mark>The performance hasn’t really started; it’s not that Claude is doing too well.</mark> Only one call has actually finished. … One option: switch the model to Haiku. It’s faster and cheaper, and you’ll see a lot more ✗.</div><div class="margin-note">The piece needs a performer fast enough, and fallible enough, to watch.</div></div>
+    <div class="msg me"><span class="who-s">Me</span><div class="bubble">… Switch the config to Haiku.</div></div>
+    <div class="msg me"><span class="who-s">Me</span><div class="bubble">This one got cached so the game can’t continue. Shouldn’t our expectations include the same command giving different results when it runs more than once?</div></div>
+    <div class="msg me"><span class="who-s">Me</span><div class="bubble">No. <mark>The core is to use Sudoku to show hallucination in a way that’s fun</mark>, and a pure function can have randomness inside it. So option 2 [cache only the opening].</div><div class="margin-note">The decision that defined the piece. Purity gave way to the show.</div></div>
+    <div class="msg me"><span class="who-s">Me</span><div class="bubble">I see you used a shake? It’s not very visible. <mark>When this 9 is first reported as a conflict, light the row faintly, then light this 9 and the other 9.</mark></div></div>
+  </div>
+</section>
+
+<section class="col">
+  <div class="sec-head"><div class="sec-num">04</div><h2>Reflection</h2></div>
+  <div class="learn">
+    <p>Making a model wrong on purpose took more design than making it right. I picked the model, its effort level and the caching rule so that mistakes would happen often, show up on the board, and not end the game.</p>
+    <p>The shell is the frame: the only code that stayed real is the loop that reads your click and draws what comes back, and it decides what a visitor can see. Most of my decisions ended up there.</p>
+  </div>
+  <h4>Keep reading</h4>
+  <div class="next">
+    <a href="score.html"><small>Subpage</small><b>The Score</b><span>All 25 functions as the performer reads them, with the exact prompt format.</span></a>
+    <a href="field-guide.html"><small>Subpage</small><b>A Field Guide to Hallucinations</b><span>The kinds of mistakes the piece is built to show, and how each one looks on the board.</span></a>
+  </div>
+</section>
+
+<div class="pq"><p>Asked to invent a brand-new puzzle from seed 2026, the performer recited the example puzzle from Wikipedia’s Sudoku article and padded it to forty givens. One of them is wrong, so the puzzle can never be solved.</p><cite>Observed on the wall text</cite></div>
+
+<footer class="foot"><span>Postmodern Sudoku · a case study</span><a href="https://postmodern-sudoku.pages.dev/" target="_blank" rel="noopener">postmodern-sudoku.pages.dev ↗</a></footer>
+
+<script src="site.js"></script>
+</body>
+</html>

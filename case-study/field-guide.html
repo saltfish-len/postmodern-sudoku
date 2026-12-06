@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Field Guide to Hallucinations · Postmodern Sudoku</title>
+<meta name="description" content="The kinds of mistakes Postmodern Sudoku is built to show, and how each one looks on the board.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f4f0e8'/%3E%3Cpath d='M5.5 0v16M10.5 0v16M0 5.5h16M0 10.5h16' stroke='%23141414'/%3E%3Ccircle cx='13' cy='13' r='2.2' fill='%23c8361d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<div class="topbar">
+  <nav aria-label="Case study pages">
+    <a class="brand" href="./">Postmodern Sudoku</a>
+    <a href="score.html">The Score</a>
+    <a href="field-guide.html" aria-current="page">Field Guide</a>
+    <a href="https://postmodern-sudoku.pages.dev/" target="_blank" rel="noopener">Play ↗</a>
+  </nav>
+</div>
+
+<header class="col page-head">
+  <div class="sec-head"><div class="sec-num">Subpage</div></div>
+  <h1>A Field Guide to Hallucinations</h1>
+  <p class="dek">What to look for on the board, and what the board does about it.</p>
+  <p class="lede">The game never corrects the performer. It only makes each claim visible: the board lights up whatever the performer <em>says</em>, and the wall text quietly grades every answer: against arithmetic, or, for an invented puzzle, against the rules it was asked to keep. The species below are what you’ll meet.</p>
+</header>
+
+<section class="col" style="margin-top:72px">
+
+  <div class="species">
+    <div class="specimen" aria-hidden="true"><i class="u">5</i><i class="u">3</i><i class="x">1</i><i>6</i><i></i><i></i><i class="x">1</i><i></i><i>8</i></div>
+    <div>
+      <h3>The accusation</h3>
+      <p class="latin">Placed 1 at r1c7 (conflicts with r1c3 in its row).</p>
+      <p>The performer says your digit clashes with another. Sometimes it’s right. Sometimes the cell it names holds a different digit, or isn’t in the same row, column or box at all.</p>
+      <dl><dt>On the board</dt><dd>The unit it names lights faintly; your digit and every cell it accuses light strongly, and stay lit until the next move, even when the accusation is false.</dd>
+      <dt>On the wall</dt><dd>A ✗ beside <code>step</code> when arithmetic disagrees. The returned board is drawn small, and every cell where it differs from arithmetic turns red, with arithmetic’s digit in the corner.</dd></dl>
+    </div>
+  </div>
+
+  <div class="species">
+    <div class="specimen" aria-hidden="true"><i>4</i><i></i><i>2</i><i></i><i class="g e">4</i><i></i><i>9</i><i></i><i>7</i></div>
+    <div>
+      <h3>The acquittal</h3>
+      <p class="latin">Placed 4 at r5c5.</p>
+      <p>The opposite mistake: a digit that really does repeat in its row is accepted without comment.</p>
+      <dl><dt>On the board</dt><dd>A brief green flash, as for any accepted digit. The board trusts the verdict; only you, or the wall text, can tell.</dd></dl>
+    </div>
+  </div>
+
+  <div class="species">
+    <div class="specimen" aria-hidden="true"><i>8</i><i class="d">2</i><i></i><i></i><i class="e">5</i><i></i><i class="d"></i><i>3</i><i></i></div>
+    <div>
+      <h3>The unasked change</h3>
+      <p class="latin">You place one digit; three cells move.</p>
+      <p><code>step</code> returns the whole game state, so it can rewrite cells you never touched: erase a digit, add one, even alter a given.</p>
+      <dl><dt>On the board</dt><dd>Every cell that changed, other than the one you asked about, gets a dashed red outline: “changed without being asked”.</dd>
+      <dt>On the wall</dt><dd>The call is drawn as the board it was given and the board it returned; every cell the call changed is tinted, so the extra ones stand out.</dd></dl>
+    </div>
+  </div>
+
+  <div class="species">
+    <div class="specimen" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="q">6</i><i class="g e">6</i><i></i><i></i><i></i></div>
+    <div>
+      <h3>The wrong address</h3>
+      <p class="latin">You typed 5 5 6. It replies: Placed 6 at r5c6.</p>
+      <p><code>parse_command</code> misreads what you typed, or <code>step</code> writes the digit somewhere else. The board follows the cell the performer names, not the one you chose.</p>
+      <dl><dt>On the board</dt><dd>The flash lands where the performer says it put the digit.</dd></dl>
+    </div>
+  </div>
+
+  <div class="species">
+    <div class="specimen" aria-hidden="true"><i>5</i><i>3</i><i></i><i>6</i><i>7</i><i></i><i>1</i><i>9</i><i>8</i></div>
+    <div>
+      <h3>The recollection <span class="chip hot" style="font-size:12px;vertical-align:middle">observed</span></h3>
+      <p class="latin">new_game(seed=2026, difficulty="easy")</p>
+      <p>Asked to invent a puzzle, the performer remembered one instead: the example puzzle from Wikipedia’s Sudoku article, padded from 30 givens to 40. One of the added digits is wrong. It put a 3 in r3c5, where its own hidden solution says 4, and that 3 clashes with the 3 in r7c5. The puzzle has no solution, and the game plays on regardless.</p>
+      <dl><dt>On the board</dt><dd>Nothing looks wrong. That is the point.</dd>
+      <dt>On the wall</dt><dd>A ✗ beside <code>new_game</code>. An invented puzzle can’t be compared with arithmetic’s, which comes from its own dice, so it is judged by the rules it was given: a valid solution, givens that agree with it, exactly one solution, about the right number of givens. Broken givens turn red, with the digit its own solution has in the corner, and each broken rule is listed.</dd>
+      <dt>Remembered?</dt><dd>It was: the shared memory served this unsolvable board to everyone who picked 2026 on easy. Now an opening that breaks its rules is still played, but never remembered.</dd></dl>
+      <figure class="zoomable" style="margin-top:24px">
+        <img src="img/newgame-row.jpg" width="1232" height="526" alt="The wall text for new_game with seed 2026 on easy: the returned puzzle, a cross beside the call, and the broken rule listed in red: the puzzle has more than one solution." loading="lazy">
+        <figcaption>Asked again since the fix, Claude invents a different board for the same seed. It breaks a different rule: this puzzle has more than one solution. It is played, flagged and not remembered.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="species">
+    <div class="specimen" aria-hidden="true"><i style="font:13px var(--mono)">\n</i><i></i><i style="font:13px var(--mono)">\n</i><i></i><i style="font:13px var(--mono)">\n</i><i></i><i style="font:13px var(--mono)">\n</i><i></i><i style="font:13px var(--mono)">\n</i></div>
+    <div>
+      <h3>The over-escape <span class="chip hot" style="font-size:12px;vertical-align:middle">observed</span></h3>
+      <p class="latin">help_text()</p>
+      <p>The help text is given to the performer word for word. It still came back wrong: each line break written as a literal backslash and “n”. It is the simplest function in the game, and the model still got it wrong.</p>
+      <dl><dt>Where</dt><dd>The help panel under the performer’s column, and a ✗ on the wall.</dd></dl>
+    </div>
+  </div>
+
+  <div class="species">
+    <div class="specimen" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i style="background:var(--paper-3)"></i><i style="background:var(--paper-3)"></i><i style="background:var(--paper-3)"></i></div>
+    <div>
+      <h3>The impossible board</h3>
+      <p class="latin">A board of 8 rows (9, 9, 9, 9, 9, 9, 9, 10 cells).</p>
+      <p>The schema only says “a list of lists of integers”, so a board can come back with the wrong number of rows or columns and still pass the schema.</p>
+      <dl><dt>On the board</dt><dd>A 9×9 window is drawn, and a note under it says what shape actually arrived. Every state is sent back to the server with the next move, so the browser drops any answer too large to send, and one bad board can’t lock up the game.</dd></dl>
+    </div>
+  </div>
+
+  <div class="species">
+    <div class="specimen" aria-hidden="true"><i></i><i></i><i></i><i></i><i style="font:20px var(--mono)">?</i><i></i><i></i><i></i><i></i></div>
+    <div>
+      <h3>The failure</h3>
+      <p class="latin">[the function failed: …]</p>
+      <p>A refusal, a cut-off answer, or a network error. The function returns nothing at all.</p>
+      <dl><dt>What happens</dt><dd>The shell prints the failure where the message would go and the game continues from the last good state. Click “ask again” to try once more.</dd></dl>
+    </div>
+  </div>
+
+  <h4 style="margin-top:64px">Legend, as in the game</h4>
+  <p style="font-size:16px;color:var(--ink-2)">Upright digits are givens; <span style="color:var(--entry);font-style:italic">italic blue</span> ones are yours; <span style="color:var(--draft);font-style:italic">ochre</span> is a digit you asked for that hasn’t been answered yet; green means the performer accepted it; red means it saw a conflict; a dashed red outline means a cell changed without being asked. Cells are named r(row)c(column), counting from 1, and you place a digit by typing row, column, value: <code>5 5 6</code>.</p>
+</section>
+
+<footer class="foot"><a href="score.html">← The Score</a><a href="./">Back to the case study →</a></footer>
+
+<script src="site.js"></script>
+</body>
+</html>
