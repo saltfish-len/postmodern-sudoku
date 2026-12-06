@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Postmodern Sudoku</title>
+  <meta name="description" content="A Sudoku in which every function is a prompt. The rules are only described; a language model performs them.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f4f0e8'/%3E%3Cpath d='M5.5 0v16M10.5 0v16M0 5.5h16M0 10.5h16' stroke='%23141414'/%3E%3Ccircle cx='13' cy='13' r='2.2' fill='%23c8361d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="title">
+      <h1>Postmodern Sudoku</h1>
+      <p class="lede">An ordinary Sudoku, written as pure functions. Then every function body was replaced
+        by its description, and a language model was asked to <em>be</em> each function.
+        The rules are no longer computed. They are performed.</p>
+    </div>
+    <form class="controls" id="settings" aria-label="Exhibition settings" autocomplete="off">
+      <label>Performer
+        <select id="oracle">
+          <option value="claude">Claude</option>
+          <option value="drunk">Arithmetic, drunk (offline)</option>
+          <option value="reference">Arithmetic, sober (offline)</option>
+        </select>
+      </label>
+      <label>Difficulty
+        <select id="difficulty">
+          <option>easy</option><option>medium</option><option>hard</option>
+        </select>
+      </label>
+      <label>Seed <input id="seed" type="number" inputmode="numeric" min="0" max="999999" value="2026"></label>
+      <label class="check"><input id="audit" type="checkbox" checked> Grade against arithmetic</label>
+      <button id="new-game" class="primary" type="submit">New game</button>
+    </form>
+  </header>
+
+  <main class="exhibit">
+    <section class="work" aria-label="The board">
+      <div class="section-head">
+        <h2>The state <span class="caption">as the performer returned it</span></h2>
+        <span id="board-status" class="chip"></span>
+      </div>
+      <div class="board-frame">
+        <div id="grid" class="grid" role="grid" aria-label="Sudoku board"></div>
+        <p id="draft-note" class="draft-note" hidden>the performer is writing the board…</p>
+      </div>
+      <p id="shape-note" class="shape-note" hidden></p>
+      <ul class="legend" aria-label="Legend">
+        <li><span class="swatch given">5</span> given</li>
+        <li><span class="swatch entry">5</span> yours</li>
+        <li><span class="swatch asked">5</span> asked, not yet answered</li>
+        <li><span class="swatch ok">5</span> the performer accepts it</li>
+        <li><span class="swatch bad">5</span> the performer sees a conflict</li>
+        <li><span class="swatch unasked">5</span> changed without being asked</li>
+      </ul>
+      <div class="pad" id="pad" aria-label="Number pad">
+        <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button>
+        <button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button>
+        <button data-v="7">7</button><button data-v="8">8</button><button data-v="9">9</button>
+        <button data-v="0" class="erase" aria-label="Erase">erase</button>
+      </div>
+      <div class="actions">
+        <button data-cmd="hint">hint</button>
+        <button data-cmd="check">check</button>
+        <button data-cmd="solve">give up</button>
+        <button data-cmd="?">help</button>
+      </div>
+      <form id="console" class="console" autocomplete="off">
+        <span aria-hidden="true">&gt;</span>
+        <input id="command" maxlength="150" placeholder="or type: 5 3 7 · e 5 3 · hint · ?" aria-label="Command">
+      </form>
+      <p class="hint-line">Keep playing while the performer thinks: moves wait their turn.</p>
+    </section>
+
+    <section class="stage" id="stage" aria-label="The performer">
+      <div class="section-head">
+        <h2>The performer <span class="caption">every answer is written live</span></h2>
+        <span id="clock" class="chip">idle</span>
+      </div>
+
+      <div class="verdict" aria-live="polite">
+        <blockquote id="message" class="message"></blockquote>
+        <button id="again" class="link" type="button" hidden>↻ ask again</button>
+      </div>
+
+      <ol id="queue" class="queue" aria-label="Moves waiting their turn"></ol>
+      <div id="live" class="live" aria-live="off"></div>
+      <p id="idle-note" class="idle-note">Pick a cell and a digit. The performer’s thinking will appear here as it happens.</p>
+
+      <details class="help">
+        <summary>help_text(), as performed</summary>
+        <pre id="help"></pre>
+      </details>
+    </section>
+
+    <section class="wall" aria-label="Function calls">
+      <div class="section-head">
+        <h2>Wall text <span class="caption">every function call, newest first</span></h2>
+      </div>
+      <p id="catalogue" class="catalogue"></p>
+      <ol id="log" class="log" reversed></ol>
+    </section>
+  </main>
+
+  <div id="ticker" class="ticker" hidden aria-hidden="true"></div>
+
+  <footer class="colophon">
+    <p>Each move is two function calls: <code>parse_command</code> reads what you typed, <code>step</code> decides what happens.
+      Answers are constrained in shape by a JSON schema and in nothing else; nothing corrects them.
+      Only the opening of each seed is remembered, so every visitor starts from the same board.
+      Everything after it is asked afresh: a pure function may roll dice inside, and asking again may give another answer.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "postmodern-sudoku-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev public --binding ORACLE_MODE=reference",
+    "dev:claude": "wrangler pages dev public",
+    "test": "node --test tests/*.test.js",
+    "deploy": "wrangler pages deploy public"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
+}

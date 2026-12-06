@@ -1,0 +1,22 @@
+name = "postmodern-sudoku"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+MODEL = "claude-haiku-5-5"
+EFFORT = "low"
+DAILY_CALL_LIMIT = "2000"
+
+# Daily call counter (required: without it the endpoint refuses to call Claude).
+# Create it with `npx wrangler d1 create postmodern-sudoku` and paste the id here.
+[[d1_databases]]
+binding = "DB"
+database_name = "postmodern-sudoku"
+database_id = "c4541370-8353-4d53-8f31-d35f94a0e39b"
+
+# Shared memo of answers (optional, saves money). Create it with
+# `npx wrangler kv namespace create STORE`, paste the id, uncomment.
+[[kv_namespaces]]
+binding = "STORE"
+id = "772c7dac2ca148929a7b37c981242025"
