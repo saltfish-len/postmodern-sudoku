@@ -16,7 +16,7 @@
 
 import { makeCore, claudeOracle, drunkOracle, referenceOracle } from "./oracle.js";
 import { parsePartial } from "./partial.js";
-import { REMEMBERED, SEED_RANGE } from "./spec.js";
+import { FUNCTIONS, REMEMBERED, SEED_RANGE, SHAPES } from "./spec.js";
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -249,6 +249,8 @@ function markStep(before, next, target, message) {
 function onStart(pending) {
   const row = el("li", "pending");
   row.append(signatureNode(pending.name, pending.inputs), el("span", "meta", "…"));
+  const boards = boardsNode({ name: pending.name, inputs: pending.inputs });
+  if (boards) row.append(boards);
   els.log.prepend(row);
   pending.row = row;
 
@@ -336,8 +338,15 @@ function onCall(record) {
 
 function signatureNode(name, inputs) {
   const sig = el("span", "sig");
-  const args = Object.entries(inputs).map(([k, v]) => `${k}=${short(v, 36)}`).join(", ");
-  sig.append(el("b", "", name), document.createTextNode(`(${args})`));
+  sig.append(el("b", "", name), "(");
+  Object.entries(inputs).forEach(([k, v], i) => {
+    if (i) sig.append(", ");
+    // A whole game state is drawn as a board below; the command is said in words.
+    if (isState(v)) sig.append(el("span", "arg-name", k));
+    else if (name === "step" && k === "command") sig.append(el("span", "act", describe(v)));
+    else sig.append(`${k}=${short(v, 36)}`);
+  });
+  sig.append(")");
   return sig;
 }
 
@@ -352,8 +361,18 @@ function logRecord(record, thinking) {
     meta.append(" ", el("span", record.agrees ? "verdict-yes" : "verdict-no", record.agrees ? "✓" : "✗"));
   }
   row.append(signatureNode(record.name, record.inputs), meta);
-  row.append(el("span", "ret", record.error ? `‹${record.error}›` : `→ ${short(record.wire, 160)}`));
-  if (record.agrees === false) row.append(el("span", "ref", `arithmetic says ${short(record.reference, 160)}`));
+  const boards = record.error ? null : boardsNode(record);
+  if (boards) {
+    row.append(boards);
+    // The exact text stays on the wall, folded: the boards are a reading of it.
+    const raw = el("details", "raw");
+    raw.append(el("summary", "", "as written"), el("span", "ret", `→ ${JSON.stringify(record.wire)}`));
+    if (record.agrees === false) raw.append(el("span", "ref", `arithmetic says ${JSON.stringify(refWire(record))}`));
+    row.append(raw);
+  } else {
+    row.append(el("span", "ret", record.error ? `‹${record.error}›` : `→ ${short(record.wire, 160)}`));
+    if (record.agrees === false) row.append(el("span", "ref", `arithmetic says ${short(record.reference, 160)}`));
+  }
   if (thinking.trim()) {
     const details = el("details", "thought");
     details.append(el("summary", "", "thinking"), el("p", "", thinking.trim()));
@@ -361,6 +380,160 @@ function logRecord(record, thinking) {
   }
   if (!row.isConnected) els.log.prepend(row);
   updateCatalogue();
+}
+
+// ---- the wall's small boards ----------------------------------------------------------
+// A call that carries a game state is drawn as boards, not as JSON: the state it was
+// given, with the move it was asked to perform marked on it, and the state it returned,
+// with every cell it changed marked, and every cell where arithmetic would have written
+// something else shown in red, arithmetic's digit in the corner.
+
+const isState = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && Array.isArray(v.board);
+const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function refWire(record) {
+  if (record.reference === undefined || typeof record.reference === "string") return record.reference;
+  try {
+    return SHAPES[FUNCTIONS[record.name].returns].encode(record.reference);
+  } catch {
+    return record.reference;
+  }
+}
+
+// The game state a call returned (or arithmetic would have), and the message with it.
+function stateOut(name, wire) {
+  if (name === "step") return { state: wire?.state, message: wire?.message };
+  if (name === "new_game") return { state: wire, message: undefined };
+  return null;
+}
+
+const nine = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+const isDigit = (v) => Number.isInteger(v) && v >= 1 && v <= 9;
+const isNine = (board) => Array.isArray(board) && board.length === 9 && board.every((row) => Array.isArray(row) && row.length === 9);
+
+function cellsWhere(a, b, test = (x, y) => x !== y) {
+  const out = [];
+  for (const r of nine) for (const c of nine) if (test(at(a, r, c), at(b, r, c))) out.push([r, c]);
+  return out;
+}
+
+// One small board. opts: { puzzle, target: {r, c, v}, changed: Set, wrong: Map(key -> arithmetic's value) }
+function miniBoard(board, opts = {}) {
+  const grid = el("div", "mini");
+  grid.setAttribute("aria-hidden", "true");
+  const puzzle = opts.puzzle;
+  for (const r of nine) {
+    for (const c of nine) {
+      const k = key(r, c);
+      const v = at(board, r, c);
+      const cell = el("span", "mc");
+      if (c % 3 === 2 && c < 8) cell.classList.add("bx");
+      if (r % 3 === 2 && r < 8) cell.classList.add("by");
+      if (v === 0) cell.textContent = "";
+      else if (isDigit(v)) cell.textContent = String(v);
+      else cell.textContent = "?";
+      if (v !== 0 && !isDigit(v)) cell.classList.add("odd");
+      else if (v !== 0 && isDigit(at(puzzle, r, c)) && at(puzzle, r, c) !== 0) cell.classList.add("given");
+      else if (v !== 0) cell.classList.add("entry");
+      if (opts.changed?.has(k)) cell.classList.add("changed");
+      if (opts.target && opts.target.r === r && opts.target.c === c) {
+        cell.classList.add("target");
+        if (opts.target.v !== undefined) {
+          // the digit asked for: in the empty cell, or small in the corner of a filled one
+          cell.append(el("i", v === 0 ? "ask" : "ask small", opts.target.v === 0 ? "×" : isDigit(opts.target.v) ? String(opts.target.v) : "?"));
+        }
+      }
+      if (opts.wrong?.has(k)) {
+        cell.classList.add("wrong");
+        const ref = opts.wrong.get(k);
+        cell.append(el("i", "ref-digit", ref === 0 ? "·" : isDigit(ref) ? String(ref) : "?"));
+      }
+      grid.append(cell);
+    }
+  }
+  return grid;
+}
+
+function figure(caption, board, opts) {
+  const fig = el("figure", "board-fig");
+  fig.append(miniBoard(board, opts), el("figcaption", "", caption));
+  if (!isNine(board)) fig.append(el("span", "shape-warn", "not a 9×9 board"));
+  return fig;
+}
+
+// record: { name, inputs, wire?, agrees?, reference? }. Returns null for calls without a board.
+function boardsNode(record) {
+  const { name, inputs } = record;
+  const before = isState(inputs?.state) ? inputs.state : null;
+  if (name !== "step" && name !== "new_game") return null;
+  if (name === "step" && !before) return null;
+  if (!before && !("wire" in record)) return null; // nothing to draw until new_game answers
+  const wrap = el("div", "boards");
+  const strip = el("div", "strip");
+  wrap.append(strip);
+
+  let target = null;
+  const cmd = inputs.command;
+  if (name === "step" && cmd && Number.isInteger(cmd.row) && Number.isInteger(cmd.col) &&
+      (cmd.kind === "place" || cmd.kind === "erase")) {
+    target = { r: cmd.row, c: cmd.col, v: cmd.kind === "erase" ? 0 : cmd.value };
+  }
+  if (before) {
+    strip.append(figure("as given", before.board, { puzzle: before.puzzle, target }));
+  }
+  if (!("wire" in record)) {
+    if (before) strip.append(el("span", "arrow pending-arrow", "→"));
+    return wrap;
+  }
+
+  const out = stateOut(name, record.wire);
+  if (!isState(out?.state)) {
+    wrap.append(el("p", "says odd", "returned no board"));
+    return wrap;
+  }
+  const after = out.state;
+  const ref = record.agrees === false ? stateOut(name, refWire(record)) : null;
+  const refState = isState(ref?.state) ? ref.state : null;
+
+  const changed = new Set(before ? cellsWhere(before.board, after.board).map(([r, c]) => key(r, c)) : []);
+  const wrong = new Map();
+  if (refState) for (const [r, c] of cellsWhere(after.board, refState.board)) wrong.set(key(r, c), at(refState.board, r, c));
+
+  if (before) strip.append(el("span", "arrow", "→"));
+  strip.append(figure(name === "new_game" ? "as returned (the puzzle)" : "as returned", after.board, {
+    puzzle: before?.puzzle ?? after.puzzle, changed, wrong, target: target && { r: target.r, c: target.c },
+  }));
+
+  // What it said, and, where they part, what arithmetic would have said.
+  const notes = el("div", "says");
+  if (typeof out.message === "string") notes.append(el("p", "msg", `“${out.message}”`));
+  if (record.agrees === false) {
+    if (!refState) {
+      notes.append(el("p", "differs", `arithmetic says ${short(record.reference, 120)}`));
+    } else {
+      if (ref.message !== undefined && ref.message !== out.message) {
+        notes.append(el("p", "differs", `arithmetic: “${ref.message}”`));
+      }
+      const parts = [];
+      if (wrong.size) parts.push(`${wrong.size} cell${wrong.size > 1 ? "s" : ""} of the board`);
+      const puzzleOff = cellsWhere(after.puzzle, refState.puzzle).length;
+      if (puzzleOff) parts.push(`${puzzleOff} given${puzzleOff > 1 ? "s" : ""}`);
+      const solutionOff = cellsWhere(after.solution, refState.solution).length;
+      if (solutionOff) parts.push(`${solutionOff} cell${solutionOff > 1 ? "s" : ""} of the hidden solution`);
+      if (!sameValue(after.moves, refState.moves)) parts.push(`moves ${short(after.moves, 12)}, not ${refState.moves}`);
+      if (!sameValue(after.status, refState.status)) parts.push(`status ${short(after.status, 20)}, not "${refState.status}"`);
+      if (parts.length) notes.append(el("p", "differs", `differs from arithmetic in ${parts.join(" · ")}`));
+      else if (ref.message === out.message) {
+        // Same cells, fields and words: the difference is in the writing itself
+        // (key order, rows past the ninth…), which "as written" shows.
+        notes.append(el("p", "differs", "differs from arithmetic only in how it is written"));
+      }
+    }
+  }
+  if (changed.size) notes.append(el("p", "key", `${changed.size} cell${changed.size > 1 ? "s" : ""} changed`));
+  else if (before) notes.append(el("p", "key", "board unchanged"));
+  strip.append(notes);
+  return wrap;
 }
 
 function updateCatalogue() {

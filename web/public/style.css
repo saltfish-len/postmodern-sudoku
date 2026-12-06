@@ -306,3 +306,58 @@ h3 { font-size: 1.05rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* the wall's small boards: a state as it was given, and as it came back */
+.log .act { color: var(--ink); background: var(--paper-2); padding: 0 4px; }
+.log .arg-name { color: var(--ink-2); font-style: italic; }
+.log .boards { grid-column: 1 / -1; margin: 6px 0 2px; }
+.log .strip { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; }
+.log .arrow { align-self: center; color: var(--ink-3); font-family: var(--mono); margin-top: -14px; }
+.log .pending-arrow { animation: breathe 1.4s ease-in-out infinite; color: var(--draft); }
+.board-fig { margin: 0; display: flex; flex-direction: column; gap: 3px; }
+.board-fig figcaption { font-size: 0.72rem; color: var(--ink-3); font-style: italic; }
+.board-fig .shape-warn { font: 0.7rem var(--mono); color: var(--accent); }
+.mini {
+  --mc: 15px;
+  display: grid; grid-template-columns: repeat(9, var(--mc)); grid-auto-rows: var(--mc);
+  border: 1.5px solid var(--ink); background: var(--paper); width: max-content;
+}
+.mini .mc {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  font: 600 10px/1 var(--mono); color: var(--entry);
+  border-right: 1px solid var(--paper-3); border-bottom: 1px solid var(--paper-3);
+}
+.mini .mc:nth-child(9n) { border-right: 0; }
+.mini .mc:nth-last-child(-n + 9) { border-bottom: 0; }
+.mini .mc.bx { border-right: 1px solid var(--ink); }
+.mini .mc.by { border-bottom: 1px solid var(--ink); }
+.mini .mc.given { color: var(--ink); font-weight: 700; }
+.mini .mc.odd { color: var(--accent); }
+.mini .mc.changed { background: var(--select); }
+.mini .mc.target { outline: 2px solid var(--draft); outline-offset: -2px; z-index: 1; }
+.mini .mc .ask {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font: italic 600 10px/1 var(--mono); color: var(--draft);
+}
+.mini .mc .ask.small { inset: auto 1px 1px auto; font-size: 7px; }
+.mini .mc.wrong { background: var(--bad-bg, var(--bad-flash)); color: var(--ink); }
+.mini .mc .ref-digit {
+  position: absolute; top: 1px; right: 1px; font: normal 700 7px/1 var(--mono); color: var(--accent);
+}
+.log .says { flex: 1 1 150px; min-width: 0; font-size: 0.85rem; display: flex; flex-direction: column; gap: 3px; }
+.log .says p { margin: 0; }
+.log .says .msg { font-style: italic; color: var(--ink); }
+.log .says .differs { color: var(--accent); }
+.log .says .key, .log .says .odd { color: var(--ink-3); font-size: 0.78rem; }
+.log .raw { grid-column: 1 / -1; font-family: var(--mono); color: var(--ink-2); overflow-wrap: anywhere; font-size: 0.75rem; }
+.log .raw summary { cursor: pointer; color: var(--ink-3); font: italic 0.85rem var(--serif); }
+.log .raw .ret, .log .raw .ref { display: block; margin-top: 4px; }
+.wall-key { margin: 0 0 12px; }
+.mini-swatch {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px;
+  vertical-align: -3px; border: 1px solid var(--rule); font: 600 10px/1 var(--mono); color: var(--entry);
+}
+.mini-swatch.target { outline: 2px solid var(--draft); outline-offset: -2px; }
+.mini-swatch.changed { background: var(--select); }
+.mini-swatch.wrong { background: var(--bad-bg, var(--bad-flash)); color: var(--ink); }
+.mini-swatch i { position: absolute; top: 1px; right: 1px; font: normal 700 7px/1 var(--mono); color: var(--accent); }
